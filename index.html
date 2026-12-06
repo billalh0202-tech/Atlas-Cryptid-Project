@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptid &amp; Folklore Atlas: Quebec</title>
+<meta name="description" content="A map of Quebec's cryptids and folklore, with sourced dossiers on seven entries.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --ink:#0c0e11; --panel:#12151a; --vellum:#d8d0bd; --muted:#948e7f;
+  --brass:#b8935a; --brass-hi:#e2bd78; --verdigris:#6fa399; --rule:#2b2f36;
+  --display:'IM Fell English',Georgia,'Times New Roman',serif;
+  --body:'Crimson Pro',Georgia,'Times New Roman',serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--ink);color:var(--vellum);font-family:var(--body);font-size:1.1rem;line-height:1.6}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--verdigris);outline-offset:2px}
+
+.masthead{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1.2rem;background:#0e1115;border-bottom:1px solid var(--rule);z-index:1100}
+h1{margin:0;font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:.02em}
+.sub{margin:0;font-style:italic;color:var(--muted);font-size:.95rem}
+.btn{background:transparent;border:1px solid var(--rule);border-radius:2px;padding:.35rem .9rem;cursor:pointer;transition:border-color .2s,color .2s}
+.btn:hover{border-color:var(--brass);color:var(--brass-hi)}
+#listToggle{display:none}
+
+main{position:relative;flex:1;display:flex;min-height:0}
+#map{flex:1;background:var(--ink);z-index:0}
+.leaflet-container{font-family:var(--body);background:var(--ink)}
+.leaflet-control-attribution{background:rgba(12,14,17,.8)!important;color:var(--muted)!important}
+.leaflet-control-attribution a{color:var(--brass)!important}
+
+.index{width:300px;overflow:auto;padding:1.1rem;background:var(--panel);border-right:1px solid var(--rule)}
+.index h2{margin:0 0 .8rem;font-family:var(--display);font-weight:400;font-size:1.2rem;color:var(--brass)}
+.entry-list{list-style:none;margin:0;padding:0}
+.entry{display:block;width:100%;text-align:left;padding:.6rem .5rem;background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer}
+.entry:hover,.entry.active{background:#181c23}
+.entry-name{display:block;font-family:var(--display);font-size:1.15rem}
+.entry-meta{display:block;font-size:.9rem;color:var(--muted)}
+.fineprint{margin:1rem 0 0;font-size:.9rem;font-style:italic;color:var(--muted)}
+
+.pin span{display:block;width:14px;height:14px;margin:6px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px var(--ink),0 0 14px 3px rgba(184,147,90,.5);transition:transform .2s,background .2s}
+.pin:hover span,.pin.active span{transform:scale(1.5);background:var(--brass-hi)}
+
+.reader{position:absolute;top:0;right:0;bottom:0;width:min(470px,100%);overflow:auto;background:var(--panel);border-left:1px solid var(--rule);z-index:1050;visibility:hidden;transform:translateX(100%);transition:transform .3s ease,visibility .3s}
+body.reading .reader{visibility:visible;transform:none}
+.reader-bar{position:sticky;top:0;height:0;display:flex;justify-content:flex-end;z-index:2}
+.close{margin:.6rem;background:rgba(12,14,17,.85)}
+.portrait{margin:0;border-bottom:1px solid var(--rule);background:#0a0c0f}
+.portrait img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.plate{display:flex;align-items:center;justify-content:center;aspect-ratio:3/2;padding:1rem;text-align:center;font-family:var(--display);font-size:2rem;color:var(--brass);border:1px solid var(--rule)}
+.reader-body h2{margin:1rem 1.3rem .2rem;font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.15}
+.kicker,.status,.lede,.note{margin:.3rem 1.3rem}
+.kicker{color:var(--brass);font-style:italic}
+.status{display:inline-block;padding:.05rem .6rem;border:1px solid var(--rule);border-radius:2px;font-size:.95rem;color:var(--verdigris)}
+.lede{font-size:1.2rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.2rem 1rem;margin:1.1rem 1.3rem 0;border-bottom:1px solid var(--rule)}
+.tab{padding:.35rem 0;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--vellum)}
+.tab[aria-selected="true"]{color:var(--brass-hi);border-bottom-color:var(--brass)}
+.panel{margin:1rem 1.3rem;max-width:62ch}
+.note{padding:.6rem .8rem;border-left:2px solid var(--verdigris);background:#161b20;font-size:1rem}
+.links{margin:1rem 1.3rem 2rem;padding:0;list-style:none}
+.links a{color:var(--brass-hi)}
+
+@media (max-width:760px){
+  #listToggle{display:inline-block}
+  .index{position:absolute;top:0;left:0;bottom:0;z-index:1060;width:min(300px,86%);visibility:hidden;transform:translateX(-100%);transition:transform .3s ease,visibility .3s}
+  body.listing .index{visibility:visible;transform:none}
+  .reader{top:auto;left:0;width:100%;height:74%;border-left:0;border-top:1px solid var(--rule);transform:translateY(100%)}
+  h1{font-size:1.3rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.95) saturate(.45)}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div>
+    <h1>Cryptid &amp; Folklore Atlas</h1>
+    <p class="sub">Quebec pilot, seven dossiers</p>
+  </div>
+  <button id="listToggle" class="btn" type="button" aria-expanded="false" aria-controls="index">Entries</button>
+</header>
+
+<main>
+  <aside id="index" class="index" aria-label="Index of entries">
+    <h2>Index of entries</h2>
+    <ul id="entryList" class="entry-list"></ul>
+    <p class="fineprint">Sightings and legends are recorded as reported. Each dossier says whether anything physical has ever been found.</p>
+  </aside>
+
+  <div id="map" role="region" aria-label="Map of Quebec cryptids"></div>
+
+  <article id="reader" class="reader" aria-hidden="true" aria-label="Dossier">
+    <div class="reader-bar"><button id="closeReader" class="btn close" type="button">Close</button></div>
+    <div id="readerBody" class="reader-body"></div>
+  </article>
+</main>
+
+<noscript><p class="fineprint" style="padding:1rem">This atlas needs JavaScript to draw the map.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+window.CRYPTID_DATABASE = window.CRYPTID_DATABASE || [];
+window.CRYPTID_DATABASE.push(
+{
+  id: 'memphre',
+  name: 'Memphré',
+  category: 'Lake serpent',
+  region: 'Lake Memphremagog, Eastern Townships',
+  coords: [45.19, -72.2],
+  imageUrl: 'images/memphre.png',
+  status: 'Unverified: no physical specimen',
+  summary: `A long, dark serpentine form reported on Lake Memphremagog for more than two centuries.`,
+  sections: {
+    encounter: `Across more than two centuries of reported sightings, witnesses on Lake Memphremagog have described a long, dark serpentine or plesiosaur-like creature moving across the water—often leaving a prominent wake even on calm stretches or showing a long neck, dark humps, and a head frequently likened to a horse or serpent. Most accounts come from boats or shorelines and last from a few seconds to a couple of minutes before the shape submerges into deeper water.`,
+    roots: `Lake Memphremagog straddles the Quebec–Vermont border in territory long inhabited by the Abenaki, who gave the lake its name (often rendered as "beautiful waters"). Early settler accounts tie warnings about the lake to Indigenous oral tradition—including an 1816 record noting Indigenous warnings against swimming or bathing in the lake due to a water serpent, preserved in Ralph Merry IV's 1854 journal, alongside early press mentions such as *The Stanstead Journal* in 1847. Over the 19th and 20th centuries, over 200 sightings were compiled by local historians and enthusiasts, cementing "Memphré" as one of North America's best-known freshwater lake legends.`,
+    theories: `Skeptical and naturalistic explanations generally focus on ordinary lake phenomena seen under shifting light, wind, and distance: floating logs or debris, wave trains and wakes, otters or large fish, and surface illusions on calm water. Despite generations of watchfulness and dozens of reported sightings, no verified physical specimen or indisputable proof of an unknown large aquatic species has been established.`,
+    footprint: `Today, Memphré is woven directly into the civic identity of Magog and the surrounding Eastern Townships. The creature appears on local signage, tourism promotions, regional art, and children's books, turning an old border-lake mystery into a playful badge of local pride.`
+  }
+},
+{
+  id: 'ponik',
+  name: 'Ponik',
+  category: 'Lake creature',
+  region: 'Lake Pohénégamook, Bas-Saint-Laurent',
+  coords: [47.48, -69.24],
+  imageUrl: 'images/ponik.png',
+  status: 'Unverified: natural explanations proposed',
+  summary: `A humped dark shape in the deep, narrow waters of Lake Pohénégamook, named as a civic mascot in 1974.`,
+  sections: {
+    encounter: `Sightings of Ponik typically describe a large, dark shape or humped creature breaking the surface of the narrow, deep waters of Lake Pohénégamook before diving out of sight. The most famous wave of reports surged in 1957–1958 during roadwork and rock blasting along Route 289 beside the lake, with witnesses reporting sudden surface appearances and disappearances.`,
+    roots: `Lake Pohénégamook lies in the Bas-Saint-Laurent near the Maine border and takes its name from an Abenaki term (*ponegamikw*). Oral stories of a creature in the lake date back to around 1874, near the founding of the Saint-Éleuthère parish, remaining relatively quiet local lore until mid-20th-century road improvements brought more attention to the shoreline. The name "Ponik" itself was officially adopted in 1974 during the Saint-Éleuthère centennial celebration, anchored by an effigy crafted by a local artisan.`,
+    theories: `When reports drew public and political attention in the late 1950s—including queries reaching Quebec's National Assembly—biologist Vadim Vladykov was brought in to look into the matter. Proposed natural explanations have included large lake sturgeon (including local lore about sturgeon stocked earlier by a parish priest), submerged driftwood or trees, underwater gas releases or springs, and deep glacial basins.`,
+    footprint: `Ponik has become a beloved emblem for Pohénégamook, appearing on town symbols, local lore, and community monster-hunting events. It illustrates how a long-standing parish rumor can crystallize into a formal civic mascot through a single centennial celebration.`
+  }
+},
+{
+  id: 'ashuaps',
+  name: 'Ashuaps',
+  category: 'Lake serpent',
+  region: 'Lac Saint-Jean, Saguenay–Lac-Saint-Jean',
+  coords: [48.6, -72.05],
+  imageUrl: 'images/ashuaps.png',
+  status: 'Unverified: includes documented hoaxes',
+  summary: `A serpentine shape on the wind-swept expanse of Lac Saint-Jean, tangled up with the pranks of the late 1970s.`,
+  sections: {
+    encounter: `Accounts of Ashuaps describe a long, dark serpentine form moving across the wide, wind-swept expanse of Lac Saint-Jean, sometimes seen in choppy water or near islands and points along the shore. Among modern reports that fueled newspaper coverage in the mid-to-late 1970s, a notable sighting was reported in 1978 off Scott Point by Marcel Tardif.`,
+    roots: `Before modern newspaper waves, Innu and other First Nations oral traditions linked serpent lore to places on the lake such as Île aux Couleuvres. The name "Ashuaps" is shortened from the Ashuapmouchouan River, one of the major rivers feeding Lac Saint-Jean, connecting the legend to the waterways that shaped travel and life in the region.`,
+    theories: `Researchers and observers have pointed to large freshwater fish and wind-driven seiche waves or swells on a broad, shallow-to-moderately-deep basin. At the same time, the late-1970s hype included documented pranks—such as a homemade mini-submarine in 1977 and an illuminated mechanical contraption built by Saint-Félicien students in August 1978—showing how media excitement can invite hoaxes.`,
+    footprint: `Ashuaps has surfaced in Quebec literature—including Jacques Godbout's 1976 novel *L'Isle au dragon*—and in regional storytelling around the lake. Local folklore also playfully ties boat wakes and water activity during events like the annual *Traversée internationale du lac Saint-Jean* swim to the lake's mysterious reputation.`
+  }
+}
+);
+
+window.CRYPTID_DATABASE = window.CRYPTID_DATABASE || [];
+window.CRYPTID_DATABASE.push(
+{
+  id: 'mugwump',
+  name: 'Mugwump',
+  category: 'Lake creature',
+  region: 'Lake Timiskaming, Quebec–Ontario border',
+  coords: [47.05, -79.3],
+  imageUrl: 'images/mugwump.png',
+  status: 'Unverified: sturgeon proposed',
+  summary: `A long dark shape in the deep, narrow trench of Lake Timiskaming, also nicknamed "Old Tessie."`,
+  sections: {
+    encounter: `Reports associated with the Mugwump span decades of life along the deep, narrow trench of Lake Timiskaming on the Quebec–Ontario border. Accounts include family stories of large, saucer-sized "scales" found in the 1910s–1920s, a 1940s sighting of a long dark shape by tugboat captain John Cobb, and sightings concentrated in the warm summer months of July and August.`,
+    roots: `Early written references to older warnings on the lake include an April 1933 *Haileyburian* account recalling 19th-century Indigenous warnings and voyageur customs—such as leaving tobacco offerings near Devil's Rock, where the lake drops to dramatic depths. In 1979, New Liskeard mayor Jack Dent popularized the name "Mugwump," referencing an Anishinaabe/Algonquin tradition linked locally to "fearless sturgeon," while *Temiskaming Speaker* columns in 1982 also nicknamed the creature "Old Tessie".`,
+    theories: `Because sightings cluster in July and August, local boaters and anglers often suggest summer spawning or seasonal surface movement by very large lake sturgeon. Others note that the lake's steep canyon-like walls, deep channels, and calm-water reflections can make ordinary fish or wakes look unusually massive.`,
+    footprint: `Straddling the Quebec and Ontario border, the Mugwump (and "Old Tessie") is a shared regional curiosity across the Timiskaming basin. It captures how Indigenous place knowledge, voyageur history, and small-town newspaper columns can merge into a modern borderland legend.`
+  },
+  links: [{ label: 'Video: Mug-Wump, the Monster of Lake Temiskaming, Ontario', url: 'https://www.youtube.com/watch?v=GLK18xtyihQ' }]
+},
+{
+  id: 'loup-garou',
+  name: 'Le Loup-Garou',
+  category: 'Shapeshifter',
+  region: 'St. Lawrence Valley and Île d\'Orléans',
+  coords: [46.9, -70.95],
+  imageUrl: 'images/loup-garou.png',
+  status: 'Folklore: no physical evidence',
+  summary: `A person cursed to roam the night as a wolf or other beast, and a moral warning from the days of New France.`,
+  sections: {
+    encounter: `In traditional Quebec stories, a *loup-garou* is a person transformed at night into a wolf, large dog, or other beast—such as a pig, cat, calf, or owl—roaming rural roads, fields, and woods after dark. Unlike modern bite-transmitted movie werewolves, the Québécois curse typically ran for a set stretch—often said to be 101 nights or days—and could supposedly be broken if someone recognized the cursed person in animal form and drew a drop of blood, provided neither spoke of what happened.`,
+    roots: `Settlers arriving from France brought European werewolf fears and stories across the Atlantic to New France in the 17th century. Over time along the St. Lawrence Valley, those tales blended with local Catholic parish culture—most famously the moral warning that failing to fulfill Easter confession or communion for several years could result in the curse. Newspaper items in the *Quebec Gazette* in the 1760s—including reports around Quebec City, Kamouraska, and Saint-Roch—also reflected real colonial anxiety over dangerous beasts and wandering figures.`,
+    theories: `Folklorists view *loup-garou* stories as moral fables and social boundaries designed to encourage church observance, caution travelers at night, and make sense of livestock losses, harsh winters, or strange behavior. There is no physical evidence of shapeshifting, and scholars emphasize how oral storytelling adapted European motifs to New France life.`,
+    footprint: `The *loup-garou* remains one of the signature figures of French-Canadian oral folklore, winter storytelling, literature, and seasonal festivals. As French-speaking travelers and settlers moved across North America, related werewolf and *rougarou* tales carried echoes of this tradition well beyond Quebec.`
+  }
+}
+);
+
+window.CRYPTID_DATABASE = window.CRYPTID_DATABASE || [];
+window.CRYPTID_DATABASE.push(
+{
+  id: 'wendigo',
+  name: 'The Wendigo (Wihtikow)',
+  category: 'Spirit teaching',
+  region: 'Northern boreal forest and James Bay region',
+  coords: [52.0, -76.5],
+  imageUrl: 'images/wendigo.png',
+  status: 'Living Indigenous tradition',
+  summary: `An Algonquian teaching about winter hardship, hunger, isolation, and the taboo of cannibalism.`,
+  note: `This entry treats the wihtikow as a living Algonquian teaching, not a monster. The map pin is approximate: the tradition belongs to many Cree and Ojibwe communities across the northern woodlands. Readers are encouraged to seek out Indigenous writers, elders, and scholars.`,
+  sections: {
+    encounter: `In Algonquian oral traditions—including Cree (*wihtikow*) and Ojibwe (*wiindigo*) teachings—the wendigo is associated with severe winter hardship, extreme hunger, isolation, and the taboo of cannibalism. Depending on the story and community, it may appear as a gaunt, ravenous being of the frozen bush or act as a malevolent force or possessing spirit that warps a person's mind under starvation or moral breakdown.`,
+    roots: `Long before European arrival, Indigenous peoples of the northern woodlands and subarctic developed *wihtikow* narratives as deep moral and survival teachings. In harsh northern winters where food scarcity could threaten entire groups, these stories underscored cooperation, generosity, restraint, and respect for communal rules—warning against selfishness and greed that could endanger everyone.`,
+    theories: `Twentieth-century outside writers and clinicians coined the label "wendigo psychosis" as a supposed culture-bound disorder, an idea modern anthropologists and scholars strongly contest as shaped by colonial assumptions, translation issues, and biased case interpretations. From a cultural standpoint, treating it as a living Indigenous teaching rather than a mere monster is essential to understanding what the stories actually meant.`,
+    footprint: `In mainstream pop culture, the "wendigo" is frequently flattened into a generic horror monster—sometimes even given deer antlers—stripped of its actual Algonquian meaning. A thoughtful archive points readers toward Indigenous writers, elders, and scholars so the tradition is respected rather than misappropriated.`
+  }
+},
+{
+  id: 'feux-follets',
+  name: 'Les Feux Follets',
+  category: 'Marsh lights',
+  region: 'Trois-Rivières and the St. Lawrence marshes',
+  coords: [46.343, -72.543],
+  imageUrl: 'images/feux-follets.png',
+  status: 'Folklore: natural mechanisms proposed',
+  summary: `Faint, flickering lights over damp ground that seem to beckon night travelers off the path.`,
+  sections: {
+    encounter: `Witnesses traveling at night near marshes, bogs, and riverbanks have long reported *feux follets*—faint, flickering lights hovering above damp ground or drifting across the dark. Folklore says the lights can seem to beckon, shift position, or vanish when approached, easily leading a person off a narrow path and into deep mud or water.`,
+    roots: `French settlers brought *feu follet* traditions from Europe to New France, where they joined the wider family of "will-o'-the-wisp" and marsh-light stories. In French-Canadian lore, the lights were often linked to restless spirits or mischievous/malevolent forces luring night travelers astray—a practical warning for anyone walking near wetlands and river margins after dark.`,
+    theories: `Scientists and skeptics generally look to natural atmospheric and chemical phenomena in wetlands, such as marsh gases (like methane and phosphorus compounds) igniting or glowing faintly, bioluminescence, or visual illusions caused by distant lights, reflections, and night vision. Even when a natural mechanism is proposed, reproducing the exact behavior of every reported light remains tricky.`,
+    footprint: `*Les feux follets* live on in Quebec songs, tales, and nighttime lore, as well as in broader cultural touchstones—including the well-known Montreal folk dance troupe Les Feux-Follets. They remain a classic example of how real night-time landscapes spark eerie stories.`
+  }
+}
+);
+
+(function () {
+  'use strict';
+
+  var DB = window.CRYPTID_DATABASE || [];
+  var SECTIONS = [
+    ['encounter', 'The Encounter'],
+    ['roots', 'Historical & Cultural Roots'],
+    ['theories', 'Theories & Skepticism'],
+    ['footprint', 'Cultural Footprint']
+  ];
+  var byId = {}, markers = {}, buttons = {}, current = null;
+  var body = document.body;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  // Text between *asterisks* is shown in italics; everything else is plain text.
+  function rich(target, text) {
+    String(text).split('*').forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2) target.appendChild(el('em', null, part));
+      else target.appendChild(document.createTextNode(part));
+    });
+  }
+
+  // ---------- Map ----------
+  var map = L.map('map', { minZoom: 3, zoomControl: true }).setView([47.5, -73], 5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 12
+  }).addTo(map);
+  var pins = L.featureGroup().addTo(map);
+  var list = $('entryList');
+
+  DB.forEach(function (d) {
+    byId[d.id] = d;
+
+    var icon = L.divIcon({ className: 'pin', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 13] });
+    var m = L.marker(d.coords, { icon: icon, title: d.name, alt: d.name, keyboard: true });
+    m.on('click', function () { openEntry(d.id, true); });
+    m.addTo(pins);
+    markers[d.id] = m;
+
+    var li = el('li');
+    var b = el('button', 'entry');
+    b.type = 'button';
+    b.appendChild(el('span', 'entry-name', d.name));
+    b.appendChild(el('span', 'entry-meta', d.category + ', ' + d.region));
+    b.addEventListener('click', function () {
+      body.classList.remove('listing');
+      $('listToggle').setAttribute('aria-expanded', 'false');
+      openEntry(d.id, true);
+    });
+    li.appendChild(b);
+    list.appendChild(li);
+    buttons[d.id] = b;
+  });
+
+  function fitAll() {
+    map.invalidateSize();
+    if (!current && pins.getLayers().length) map.fitBounds(pins.getBounds().pad(0.2), { maxZoom: 6 });
+  }
+  if (!DB.length) list.appendChild(el('li', 'fineprint', 'No entries loaded.'));
+  fitAll();
+  window.addEventListener('load', fitAll);
+  if (window.ResizeObserver) {
+    var firstFit = true;
+    new ResizeObserver(function () {
+      map.invalidateSize();
+      if (firstFit && $('map').clientHeight > 50) { firstFit = false; fitAll(); }
+    }).observe($('map'));
+  }
+
+  // ---------- Reader ----------
+  function renderReader(d, tabId) {
+    var root = $('readerBody');
+    root.textContent = '';
+
+    var fig = el('figure', 'portrait');
+    var plate = el('div', 'plate', d.name);
+    if (d.imageUrl) {
+      var img = new Image();
+      img.alt = 'Archival illustration of ' + d.name;
+      img.onerror = function () { img.remove(); fig.appendChild(plate); };
+      img.src = d.imageUrl;
+      fig.appendChild(img);
+    } else {
+      fig.appendChild(plate);
+    }
+    root.appendChild(fig);
+
+    root.appendChild(el('p', 'kicker', d.category + ', ' + d.region));
+    root.appendChild(el('h2', null, d.name));
+    root.appendChild(el('p', 'status', d.status));
+    root.appendChild(el('p', 'lede', d.summary));
+
+    var tabs = el('div', 'tabs');
+    tabs.setAttribute('role', 'tablist');
+    var panel = el('div', 'panel');
+    panel.setAttribute('role', 'tabpanel');
+    var tabEls = [];
+
+    function show(id) {
+      tabEls.forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.id === id)); });
+      panel.textContent = '';
+      var p = el('p');
+      rich(p, d.sections[id] || 'No text recorded for this section yet.');
+      panel.appendChild(p);
+    }
+
+    SECTIONS.forEach(function (s) {
+      var t = el('button', 'tab', s[1]);
+      t.type = 'button';
+      t.dataset.id = s[0];
+      t.setAttribute('role', 'tab');
+      t.addEventListener('click', function () { show(s[0]); });
+      tabs.appendChild(t);
+      tabEls.push(t);
+    });
+    root.appendChild(tabs);
+    root.appendChild(panel);
+    show(tabId);
+
+    if (d.note) root.appendChild(el('p', 'note', d.note));
+    if (d.links && d.links.length) {
+      var ul = el('ul', 'links');
+      d.links.forEach(function (l) {
+        var li = el('li'), a = el('a', null, l.label);
+        a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        li.appendChild(a); ul.appendChild(li);
+      });
+      root.appendChild(ul);
+    }
+  }
+
+  function setActive(id) {
+    Object.keys(markers).forEach(function (k) {
+      var node = markers[k].getElement();
+      if (node) node.classList.toggle('active', k === id);
+      buttons[k].classList.toggle('active', k === id);
+    });
+  }
+
+  function openEntry(id, fly) {
+    var d = byId[id];
+    if (!d) return;
+    current = id;
+    renderReader(d, SECTIONS[0][0]);
+    $('reader').setAttribute('aria-hidden', 'false');
+    $('reader').scrollTop = 0;
+    body.classList.add('reading');
+    setActive(id);
+    if (fly) map.flyTo(d.coords, Math.max(map.getZoom(), 7), { duration: 0.8 });
+    try { history.replaceState(null, '', '?cryptid=' + encodeURIComponent(id)); } catch (e) {}
+  }
+
+  function closeEntry() {
+    current = null;
+    body.classList.remove('reading');
+    $('reader').setAttribute('aria-hidden', 'true');
+    setActive(null);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+
+  $('closeReader').addEventListener('click', closeEntry);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && current) closeEntry(); });
+  $('listToggle').addEventListener('click', function () {
+    var on = body.classList.toggle('listing');
+    this.setAttribute('aria-expanded', String(on));
+  });
+
+  // Deep link: ?cryptid=memphre
+  var wanted = new URLSearchParams(location.search).get('cryptid');
+  if (wanted && byId[wanted]) openEntry(wanted, true);
+})();
+</script>
+</body>
+</html>

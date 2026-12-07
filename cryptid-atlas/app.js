@@ -6,7 +6,7 @@
   function rich(target,text){String(text||'').split('*').forEach(function(part,i){if(!part)return;target.appendChild(i%2?el('em',null,part):document.createTextNode(part))})}
   if(!window.L){$('entryList').appendChild(el('li','fineprint','The map library could not be loaded. Check your connection.'));return}
   var map=L.map('map',{minZoom:3,zoomControl:true}).setView([47.5,-73],5);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',subdomains:'abc',maxZoom:19}).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',subdomains:'abcd',maxZoom:20}).addTo(map);
   var pins=L.featureGroup().addTo(map),list=$('entryList');
   db.forEach(function(d){if(!d||!d.id||!d.coords)return;byId[d.id]=d;
     var icon=L.divIcon({className:'pin',html:'<span></span>',iconSize:[26,26],iconAnchor:[13,13]});
